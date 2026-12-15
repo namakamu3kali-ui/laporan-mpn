@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laporan Petugas Makam Pahlawan Nasional</title>
+  <!-- jsPDF untuk export PDF A4 tajam & ringan (otomatis fallback ke Print jika offline) -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
+  <style>
+    /* ========================================================================
+       Laporan Petugas MPN - Standalone Single-File App
+       ======================================================================== */
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #b91c1c;
+      --primary-hover: #991b1b;
+      --primary-soft: #fef2f2;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-page: 0 10px 30px rgba(15, 23, 42, 0.12);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s, opacity 0.15s;
+      user-select: none;
+    }
+
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-success { background: #15803d; color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #166534; }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-subtle); }
+
+    .btn-outline {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: #fecaca;
+    }
+    .btn-outline:hover { background: #fee2e2; }
+
+    .btn-ghost { background: transparent; color: var(--text-muted); }
+    .btn-ghost:hover { background: #e2e8f0; color: var(--text); }
+
+    .btn-full { width: 100%; padding: 12px 16px; font-size: 15px; }
+
+    /* Workspace Layout */
+    .workspace {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: minmax(360px, 540px) 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .form-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card-header h2,
+    .preview-header h2 {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+    }
+
+    .subtext {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .badge-hint {
+      font-size: 11px;
+      color: #047857;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .counter-pill {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .counter-pill.warn {
+      color: #b45309;
+      background: #fffbeb;
+      border-color: #fde68a;
+    }
+
+    .counter-pill.ok {
+      color: #047857;
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+    }
+
+    /* Form Fields */
+    .form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .field input,
+    .field textarea,
+    select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .field input:focus,
+    .field textarea:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.12);
+    }
+
+    .field textarea {
+      resize: vertical;
+      min-height: 56px;
+    }
+
+    /* Upload Dropzone */
+    .upload-dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      padding: 18px 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      margin-bottom: 12px;
+    }
+
+    .upload-dropzone:hover,
+    .upload-dropzone.drag-over {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .upload-dropzone.disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .upload-dropzone-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 3px;
+    }
+
+    .upload-dropzone-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Photo Toolbar */
+    .photo-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .select-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .select-inline select {
+      width: auto;
+      padding: 6px 10px;
+      font-size: 12.5px;
+    }
+
+    /* Photo Cards Grid */
+    .photo-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .photo-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .photo-card-top {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 8px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .photo-label-input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid transparent;
+      background: transparent;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      padding: 2px 4px;
+      border-radius: 4px;
+      font-family: inherit;
+    }
+
+    .photo-label-input:hover,
+    .photo-label-input:focus {
+      border-color: var(--border-strong);
+      background: var(--surface-subtle);
+      outline: none;
+    }
+
+    .photo-thumb {
+      aspect-ratio: 4 / 3;
+      background: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 4px;
+    }
+
+    .photo-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+
+    .photo-thumb.fit-cover {
+      padding: 0;
+    }
+
+    .photo-thumb.fit-cover img {
+      object-fit: cover;
+      border-radius: 0;
+    }
+
+    .photo-card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 5px 7px;
+      background: #fff;
+      border-top: 1px solid var(--border);
+    }
+
+    .action-group {
+      display: flex;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #475569;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 6px;
+      cursor: pointer;
+      font-family: inherit;
+      line-height: 1.2;
+    }
+
+    .icon-btn:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .icon-btn.delete:hover {
+      background: #fef2f2;
+      color: #dc2626;
+      border-color: #fecaca;
+    }
+
+    .empty-photo-note {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 18px 12px;
+      font-size: 13px;
+      color: var(--text-muted);
+      background: var(--surface-subtle);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .mobile-actions {
+      display: none;
+    }
+
+    /* ========================================================================
+       Live A4 Preview (Matches Reference PDF Layout, Adapts to 2-12 Photos)
+       ======================================================================== */
+    .preview-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .preview-pages {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .a4-page {
+      width: 100%;
+      max-width: 720px;
+      aspect-ratio: 210 / 297;
+      background: #fff;
+      box-shadow: var(--shadow-page);
+      border: 1px solid #d1d5db;
+      padding: 8.5% 11.5%;
+      display: flex;
+      flex-direction: column;
+      color: #000;
+      font-family: Calibri, Arial, Helvetica, sans-serif;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .doc-header {
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .doc-title {
+      margin: 0 0 4px;
+      font-size: clamp(11px, 1.5vw, 14px);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .doc-meta {
+      border-collapse: collapse;
+      font-size: clamp(10px, 1.35vw, 13px);
+      line-height: 1.38;
+      margin-bottom: 10px;
+    }
+
+    .doc-meta td {
+      padding: 1px 0;
+      vertical-align: top;
+    }
+
+    .doc-meta td.meta-label {
+      width: 128px;
+      padding-right: 6px;
+      white-space: nowrap;
+    }
+
+    .doc-meta td.meta-colon {
+      width: 12px;
+      text-align: left;
+    }
+
+    .doc-subtitle {
+      margin: 0 0 4px;
+      font-size: clamp(10px, 1.35vw, 13px);
+      font-weight: 400;
+    }
+
+    /* Dynamic 1-row or 2-row grid with clean borders only on actual cells */
+    .doc-photo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 0;
+      padding-left: 1px;
+      padding-top: 1px;
+    }
+
+    .doc-photo-grid.rows-2 {
+      flex: 1;
+      grid-template-rows: 1fr 1fr;
+    }
+
+    .doc-photo-grid.rows-1 {
+      flex: 0 0 auto;
+      height: 46%;
+      grid-template-rows: 1fr;
+    }
+
+    .doc-photo-cell {
+      border: 1px solid #000;
+      margin-left: -1px;
+      margin-top: -1px;
+      padding: 4px 6px 6px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .doc-photo-label {
+      font-size: clamp(9.5px, 1.25vw, 12px);
+      line-height: 1.25;
+      margin-bottom: 4px;
+      flex-shrink: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .doc-photo-frame {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .doc-photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .doc-photo-frame.fit-cover img {
+      object-fit: cover;
+    }
+
+    .doc-photo-empty-hint {
+      font-size: clamp(9px, 1.1vw, 11px);
+      color: #94a3b8;
+      text-align: center;
+    }
+
+    .doc-closing {
+      margin-top: 14px;
+      font-size: clamp(10px, 1.35vw, 13px);
+      white-space: pre-wrap;
+      flex-shrink: 0;
+      min-height: 2em;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 50;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 14px;
+      }
+      .mobile-actions { display: block; }
+      .topbar-actions .btn-secondary { display: none; }
+    }
+
+    @media (max-width: 520px) {
+      .photo-list { grid-template-columns: 1fr; }
+      .brand p { display: none; }
+    }
+
+    /* Print / Save-as-PDF Fallback */
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    @media print {
+      body { background: #fff; }
+      .no-print { display: none !important; }
+      .workspace { display: block; padding: 0; margin: 0; max-width: none; }
+      .preview-pages { display: block; gap: 0; }
+
+      .a4-page {
+        width: 210mm;
+        height: 297mm;
+        max-width: none;
+        aspect-ratio: auto;
+        border: none;
+        box-shadow: none;
+        padding: 25mm 25mm;
+        page-break-after: always;
+        break-after: page;
+      }
+
+      .a4-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .doc-title { font-size: 11.5pt; }
+      .doc-meta, .doc-subtitle, .doc-closing { font-size: 11pt; }
+      .doc-photo-label { font-size: 10.5pt; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">MPN</div>
+        <div>
+          <h1>Laporan Petugas Makam Pahlawan Nasional</h1>
+          <p>Isi data, unggah 2–12 foto dokumentasi, lalu unduh langsung sebagai PDF A4 rapi.</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="btnReset" class="btn btn-ghost" title="Kosongkan semua isian">
+          Reset
+        </button>
+        <button type="button" id="btnPrint" class="btn btn-secondary" title="Cetak atau simpan PDF lewat browser">
+          Cetak / Print
+        </button>
+        <button type="button" id="btnDownloadPdf" class="btn btn-secondary">
+          <span aria-hidden="true">↓</span>
+          <span id="btnDownloadLabel">Download PDF</span>
+        </button>
+        <button type="button" id="btnSendDrive" class="btn btn-primary" hidden>
+          <span aria-hidden="true">↑</span>
+          <span id="btnSendDriveLabel">Kirim ke Drive</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Column: Form Input -->
+    <section class="panel form-panel no-print" aria-label="Formulir Laporan">
+      <div class="card">
+        <div class="card-header">
+          <h2>1. Data Laporan</h2>
+          <span class="badge-hint">Tersimpan otomatis</span>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="provinsi">Provinsi</label>
+            <input
+              type="text"
+              id="provinsi"
+              list="daftar-provinsi"
+              placeholder="Pilih atau ketik nama provinsi..."
+              autocomplete="off"
+            />
+            <datalist id="daftar-provinsi"></datalist>
+          </div>
+
+          <div class="field">
+            <label for="pahlawan">Pahlawan Nasional</label>
+            <input
+              type="text"
+              id="pahlawan"
+              placeholder="Contoh: Jenderal Soedirman"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="field">
+            <label for="petugas">Nama Petugas</label>
+            <input
+              type="text"
+              id="petugas"
+              placeholder="Nama lengkap petugas"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="field">
+            <label for="penutup">Kalimat Penutup (Halaman Terakhir)</label>
+            <textarea id="penutup" rows="2" placeholder="Demikian ..">Demikian ..</textarea>
+          </div>
+
+          <div class="field" id="pinField" hidden>
+            <label for="accessPin">Kode Akses Petugas (PIN)</label>
+            <input
+              type="password"
+              id="accessPin"
+              placeholder="Masukkan kode akses untuk mengirim ke Google Drive"
+              autocomplete="off"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>2. Dokumentasi Foto (2–12 Foto)</h2>
+            <p class="subtext">PDF otomatis menyesuaikan halaman &amp; jumlah kotak foto (maks. 4 foto per halaman).</p>
+          </div>
+          <span id="photoCounter" class="counter-pill warn">0 / 12 (min. 2)</span>
+        </div>
+
+        <!-- Dropzone / Multi-upload -->
+        <input type="file" id="photoInput" accept="image/*" multiple hidden />
+        <div id="uploadDropzone" class="upload-dropzone" role="button" tabindex="0">
+          <div class="upload-dropzone-title">+ Pilih atau Tarik Foto ke Sini</div>
+          <div id="uploadDropzoneSub" class="upload-dropzone-sub">
+            Bisa pilih banyak foto sekaligus (minimal 2, maksimal 12 foto)
+          </div>
+        </div>
+
+        <div class="photo-toolbar">
+          <label class="select-inline" for="fitMode">
+            <span>Tampilan foto:</span>
+            <select id="fitMode">
+              <option value="contain" selected>Utuh (tidak terpotong)</option>
+              <option value="cover">Penuh (auto-crop)</option>
+            </select>
+          </label>
+          <button type="button" id="btnClearPhotos" class="btn btn-ghost" style="padding:5px 10px;font-size:12px;" hidden>
+            Hapus Semua Foto
+          </button>
+        </div>
+
+        <!-- Uploaded photo cards -->
+        <div id="photoList" class="photo-list"></div>
+      </div>
+
+      <!-- Mobile sticky action bar -->
+      <div class="mobile-actions">
+        <button type="button" id="btnSendDriveMobile" class="btn btn-primary btn-full" style="margin-bottom:8px;" hidden>
+          ↑ Kirim Laporan ke Google Drive
+        </button>
+        <button type="button" id="btnDownloadPdfMobile" class="btn btn-primary btn-full">
+          ↓ Download PDF Laporan
+        </button>
+      </div>
+    </section>
+
+    <!-- Right Column: Live A4 Preview -->
+    <section class="panel preview-panel" aria-label="Pratinjau Dokumen PDF">
+      <div class="preview-header no-print">
+        <div>
+          <h2>Pratinjau PDF (A4)</h2>
+          <p class="subtext">Tata letak otomatis mengikuti jumlah foto yang diunggah.</p>
+        </div>
+        <span id="pageCountBadge" class="counter-pill">1 Halaman</span>
+      </div>
+
+      <div id="previewContainer" class="preview-pages"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
+
+  <script>
+    /* ========================================================================
+       KONFIGURASI ONLINE (GOOGLE DRIVE)
+       Tempel URL Web App dari Google Apps Script di bawah ini agar tombol
+       "Kirim ke Drive" otomatis aktif.
+       ======================================================================== */
+    const CONFIG = {
+      APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycby0DXmEAKliEr7S1WZe4zcGqkiq-adhVqMeDYxfXDA-EkNCMs9hh1MM7wW_54pKA4k07A/exec",
+      REQUIRE_PIN: false,  // Ubah ke true jika Anda mengisi ACCESS_PIN di Code.gs
+      AUTO_DOWNLOAD_ON_SEND: true, // Otomatis unduh salinan PDF ke perangkat petugas saat terkirim
+    };
+
+    const PROVINCES = [
+      "Aceh", "Sumatera Utara", "Sumatera Barat", "Riau", "Kepulauan Riau",
+      "Jambi", "Sumatera Selatan", "Kepulauan Bangka Belitung", "Bengkulu", "Lampung",
+      "DKI Jakarta", "Jawa Barat", "Banten", "Jawa Tengah", "DI Yogyakarta", "Jawa Timur",
+      "Bali", "Nusa Tenggara Barat", "Nusa Tenggara Timur",
+      "Kalimantan Barat", "Kalimantan Tengah", "Kalimantan Selatan", "Kalimantan Timur", "Kalimantan Utara",
+      "Sulawesi Utara", "Gorontalo", "Sulawesi Tengah", "Sulawesi Barat", "Sulawesi Selatan", "Sulawesi Tenggara",
+      "Maluku", "Maluku Utara",
+      "Papua", "Papua Barat", "Papua Selatan", "Papua Tengah", "Papua Pegunungan", "Papua Barat Daya"
+    ];
+
+    const STORAGE_KEY = "laporan_mpn_state_v2";
+    const MIN_PHOTOS = 2;
+    const MAX_PHOTOS = 12;
+    const PHOTOS_PER_PAGE = 4;
+    const MAX_IMAGE_DIM = 1400;
+    const JPEG_QUALITY = 0.86;
+
+    const state = {
+      provinsi: "",
+      pahlawan: "",
+      petugas: "",
+      penutup: "Demikian ..",
+      fitMode: "contain", // "contain" | "cover"
+      photos: [], // [{ id, customLabel: string|null, dataUrl, width, height }]
+    };
+
+    let nextPhotoId = 1;
+
+    const els = {
+      provinsi: document.getElementById("provinsi"),
+      pahlawan: document.getElementById("pahlawan"),
+      petugas: document.getElementById("petugas"),
+      penutup: document.getElementById("penutup"),
+      fitMode: document.getElementById("fitMode"),
+      datalist: document.getElementById("daftar-provinsi"),
+      photoInput: document.getElementById("photoInput"),
+      uploadDropzone: document.getElementById("uploadDropzone"),
+      uploadDropzoneSub: document.getElementById("uploadDropzoneSub"),
+      photoList: document.getElementById("photoList"),
+      photoCounter: document.getElementById("photoCounter"),
+      pageCountBadge: document.getElementById("pageCountBadge"),
+      previewContainer: document.getElementById("previewContainer"),
+      btnClearPhotos: document.getElementById("btnClearPhotos"),
+      btnReset: document.getElementById("btnReset"),
+      btnPrint: document.getElementById("btnPrint"),
+      btnDownloadPdf: document.getElementById("btnDownloadPdf"),
+      btnDownloadPdfMobile: document.getElementById("btnDownloadPdfMobile"),
+      btnDownloadLabel: document.getElementById("btnDownloadLabel"),
+      btnSendDrive: document.getElementById("btnSendDrive"),
+      btnSendDriveMobile: document.getElementById("btnSendDriveMobile"),
+      btnSendDriveLabel: document.getElementById("btnSendDriveLabel"),
+      pinField: document.getElementById("pinField"),
+      accessPin: document.getElementById("accessPin"),
+      toast: document.getElementById("toast"),
+    };
+
+    function getPhotoLabel(photo, idx) {
+      if (photo && typeof photo.customLabel === "string" && photo.customLabel.trim() !== "") {
+        return photo.customLabel;
+      }
+      return `Foto ${idx + 1}`;
+    }
+
+    function init() {
+      const frag = document.createDocumentFragment();
+      PROVINCES.forEach((prov) => {
+        const opt = document.createElement("option");
+        opt.value = prov;
+        frag.appendChild(opt);
+      });
+      els.datalist.appendChild(frag);
+
+      loadSavedMetadata();
+      syncInputsFromState();
+      setupDriveIntegrationUi();
+      bindEvents();
+      renderAll();
+    }
+
+    function setupDriveIntegrationUi() {
+      const hasDrive = Boolean(CONFIG.APPS_SCRIPT_URL && CONFIG.APPS_SCRIPT_URL.trim());
+      els.btnSendDrive.hidden = !hasDrive;
+      els.btnSendDriveMobile.hidden = !hasDrive;
+      els.pinField.hidden = !(hasDrive && CONFIG.REQUIRE_PIN);
+
+      // Jika Google Drive belum dipasang, jadikan tombol Download PDF sebagai tombol utama
+      if (!hasDrive) {
+        els.btnDownloadPdf.classList.remove("btn-secondary");
+        els.btnDownloadPdf.classList.add("btn-primary");
+      } else {
+        els.btnDownloadPdfMobile.classList.remove("btn-primary");
+        els.btnDownloadPdfMobile.classList.add("btn-secondary");
+      }
+    }
+
+    function loadSavedMetadata() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (typeof saved.provinsi === "string") state.provinsi = saved.provinsi;
+        if (typeof saved.pahlawan === "string") state.pahlawan = saved.pahlawan;
+        if (typeof saved.petugas === "string") state.petugas = saved.petugas;
+        if (typeof saved.penutup === "string") state.penutup = saved.penutup;
+        if (saved.fitMode === "contain" || saved.fitMode === "cover") state.fitMode = saved.fitMode;
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    function saveMetadata() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            provinsi: state.provinsi,
+            pahlawan: state.pahlawan,
+            petugas: state.petugas,
+            penutup: state.penutup,
+            fitMode: state.fitMode,
+          })
+        );
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    function syncInputsFromState() {
+      els.provinsi.value = state.provinsi;
+      els.pahlawan.value = state.pahlawan;
+      els.petugas.value = state.petugas;
+      els.penutup.value = state.penutup;
+      els.fitMode.value = state.fitMode;
+    }
+
+    function bindEvents() {
+      const bindText = (el, key) => {
+        el.addEventListener("input", () => {
+          state[key] = el.value;
+          saveMetadata();
+          renderPreview();
+        });
+      };
+
+      bindText(els.provinsi, "provinsi");
+      bindText(els.pahlawan, "pahlawan");
+      bindText(els.petugas, "petugas");
+      bindText(els.penutup, "penutup");
+
+      els.fitMode.addEventListener("change", () => {
+        state.fitMode = els.fitMode.value;
+        saveMetadata();
+        renderPhotoList();
+        renderPreview();
+      });
+
+      // Dropzone click & keyboard
+      els.uploadDropzone.addEventListener("click", () => {
+        if (state.photos.length >= MAX_PHOTOS) return;
+        els.photoInput.click();
+      });
+      els.uploadDropzone.addEventListener("keydown", (e) => {
+        if ((e.key === "Enter" || e.key === " ") && state.photos.length < MAX_PHOTOS) {
+          e.preventDefault();
+          els.photoInput.click();
+        }
+      });
+
+      // Dropzone drag & drop
+      els.uploadDropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        if (state.photos.length < MAX_PHOTOS) els.uploadDropzone.classList.add("drag-over");
+      });
+      els.uploadDropzone.addEventListener("dragleave", () => {
+        els.uploadDropzone.classList.remove("drag-over");
+      });
+      els.uploadDropzone.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        els.uploadDropzone.classList.remove("drag-over");
+        const files = Array.from(e.dataTransfer?.files || []);
+        if (files.length) await addPhotoFiles(files);
+      });
+
+      els.photoInput.addEventListener("change", async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (files.length) await addPhotoFiles(files);
+        e.target.value = "";
+      });
+
+      els.btnClearPhotos.addEventListener("click", () => {
+        if (!window.confirm("Hapus semua foto yang sudah diunggah?")) return;
+        state.photos = [];
+        renderAll();
+        showToast("Semua foto dihapus.");
+      });
+
+      els.btnReset.addEventListener("click", () => {
+        if (!window.confirm("Kosongkan semua data dan foto?")) return;
+        state.provinsi = "";
+        state.pahlawan = "";
+        state.petugas = "";
+        state.penutup = "Demikian ..";
+        state.photos = [];
+        saveMetadata();
+        syncInputsFromState();
+        renderAll();
+        showToast("Formulir dikosongkan.");
+      });
+
+      els.btnPrint.addEventListener("click", () => {
+        if (state.photos.length < MIN_PHOTOS) {
+          showToast(`Unggah minimal ${MIN_PHOTOS} foto dokumentasi terlebih dahulu.`);
+          return;
+        }
+        window.print();
+      });
+
+      els.btnDownloadPdf.addEventListener("click", generatePdf);
+      els.btnDownloadPdfMobile.addEventListener("click", generatePdf);
+      els.btnSendDrive.addEventListener("click", sendToGoogleDrive);
+      els.btnSendDriveMobile.addEventListener("click", sendToGoogleDrive);
+    }
+
+    /* ------------------------------------------------------------------------
+       Image Processing
+       ------------------------------------------------------------------------ */
+    function processImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Gagal membaca file."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Format gambar tidak didukung."));
+          img.onload = () => {
+            let w = img.naturalWidth;
+            let h = img.naturalHeight;
+            if (w > MAX_IMAGE_DIM || h > MAX_IMAGE_DIM) {
+              const scale = MAX_IMAGE_DIM / Math.max(w, h);
+              w = Math.round(w * scale);
+              h = Math.round(h * scale);
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve({
+              dataUrl: canvas.toDataURL("image/jpeg", JPEG_QUALITY),
+              width: w,
+              height: h,
+            });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function rotateImageDataUrl(dataUrl) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Gagal memutar gambar."));
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = img.naturalHeight;
+          canvas.height = img.naturalWidth;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.translate(canvas.width / 2, canvas.height / 2);
+          ctx.rotate(Math.PI / 2);
+          ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+          resolve({
+            dataUrl: canvas.toDataURL("image/jpeg", JPEG_QUALITY),
+            width: canvas.width,
+            height: canvas.height,
+          });
+        };
+        img.src = dataUrl;
+      });
+    }
+
+    async function addPhotoFiles(files) {
+      const imageFiles = files.filter((f) => f.type.startsWith("image/"));
+      if (!imageFiles.length) {
+        showToast("Pilih file gambar (JPG, PNG, atau WEBP).");
+        return;
+      }
+
+      const remaining = MAX_PHOTOS - state.photos.length;
+      if (remaining <= 0) {
+        showToast(`Maksimal ${MAX_PHOTOS} foto sudah tercapai.`);
+        return;
+      }
+
+      const toProcess = imageFiles.slice(0, remaining);
+      let added = 0;
+
+      for (const file of toProcess) {
+        try {
+          const processed = await processImageFile(file);
+          state.photos.push({
+            id: nextPhotoId++,
+            customLabel: null,
+            dataUrl: processed.dataUrl,
+            width: processed.width,
+            height: processed.height,
+          });
+          added++;
+        } catch {
+          // Skip invalid file
+        }
+      }
+
+      renderAll();
+      if (imageFiles.length > remaining) {
+        showToast(`${added} foto ditambahkan (batas maksimal ${MAX_PHOTOS} foto).`);
+      } else {
+        showToast(`${added} foto berhasil ditambahkan.`);
+      }
+    }
+
+    /* ------------------------------------------------------------------------
+       Rendering: Photo List & Dynamic A4 Preview
+       ------------------------------------------------------------------------ */
+    function renderAll() {
+      updateCounters();
+      renderPhotoList();
+      renderPreview();
+    }
+
+    function updateCounters() {
+      const count = state.photos.length;
+      const isReady = count >= MIN_PHOTOS;
+
+      els.photoCounter.textContent = isReady
+        ? `${count} / ${MAX_PHOTOS} foto`
+        : `${count} / ${MAX_PHOTOS} (min. ${MIN_PHOTOS})`;
+      els.photoCounter.className = `counter-pill ${isReady ? "ok" : "warn"}`;
+
+      els.btnClearPhotos.hidden = count === 0;
+
+      const atMax = count >= MAX_PHOTOS;
+      els.uploadDropzone.classList.toggle("disabled", atMax);
+      els.uploadDropzoneSub.textContent = atMax
+        ? `Batas maksimal ${MAX_PHOTOS} foto tercapai. Hapus foto jika ingin mengganti.`
+        : `Sisa kuota ${MAX_PHOTOS - count} foto lagi (minimal ${MIN_PHOTOS}, maksimal ${MAX_PHOTOS} foto)`;
+
+      const effectiveCount = Math.max(count, 2);
+      const totalPages = Math.ceil(effectiveCount / PHOTOS_PER_PAGE);
+      els.pageCountBadge.textContent = `${totalPages} Halaman`;
+    }
+
+    function renderPhotoList() {
+      els.photoList.innerHTML = "";
+
+      if (state.photos.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-photo-note";
+        empty.textContent = "Belum ada foto diunggah. Klik kotak di atas untuk memilih 2–12 foto.";
+        els.photoList.appendChild(empty);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      state.photos.forEach((photo, idx) => {
+        const card = document.createElement("div");
+        card.className = "photo-card";
+
+        // Editable label
+        const top = document.createElement("div");
+        top.className = "photo-card-top";
+
+        const labelInput = document.createElement("input");
+        labelInput.type = "text";
+        labelInput.className = "photo-label-input";
+        labelInput.value = getPhotoLabel(photo, idx);
+        labelInput.placeholder = `Foto ${idx + 1}`;
+        labelInput.setAttribute("aria-label", `Keterangan Foto ${idx + 1}`);
+        labelInput.addEventListener("input", () => {
+          const val = labelInput.value;
+          photo.customLabel = val === `Foto ${idx + 1}` ? null : val;
+          renderPreview();
+        });
+        top.appendChild(labelInput);
+        card.appendChild(top);
+
+        // Thumbnail
+        const thumb = document.createElement("div");
+        thumb.className = `photo-thumb ${state.fitMode === "cover" ? "fit-cover" : ""}`;
+        const img = document.createElement("img");
+        img.src = photo.dataUrl;
+        img.alt = getPhotoLabel(photo, idx);
+        thumb.appendChild(img);
+        card.appendChild(thumb);
+
+        // Actions: reorder, rotate, delete
+        const actions = document.createElement("div");
+        actions.className = "photo-card-actions";
+
+        const moveGroup = document.createElement("div");
+        moveGroup.className = "action-group";
+
+        const btnLeft = document.createElement("button");
+        btnLeft.type = "button";
+        btnLeft.className = "icon-btn";
+        btnLeft.textContent = "←";
+        btnLeft.title = "Geser ke kiri";
+        btnLeft.disabled = idx === 0;
+        btnLeft.addEventListener("click", () => {
+          if (idx === 0) return;
+          [state.photos[idx - 1], state.photos[idx]] = [state.photos[idx], state.photos[idx - 1]];
+          renderAll();
+        });
+
+        const btnRight = document.createElement("button");
+        btnRight.type = "button";
+        btnRight.className = "icon-btn";
+        btnRight.textContent = "→";
+        btnRight.title = "Geser ke kanan";
+        btnRight.disabled = idx === state.photos.length - 1;
+        btnRight.addEventListener("click", () => {
+          if (idx === state.photos.length - 1) return;
+          [state.photos[idx + 1], state.photos[idx]] = [state.photos[idx], state.photos[idx + 1]];
+          renderAll();
+        });
+
+        moveGroup.append(btnLeft, btnRight);
+
+        const editGroup = document.createElement("div");
+        editGroup.className = "action-group";
+
+        const btnRotate = document.createElement("button");
+        btnRotate.type = "button";
+        btnRotate.className = "icon-btn";
+        btnRotate.textContent = "↻";
+        btnRotate.title = "Putar 90°";
+        btnRotate.addEventListener("click", async () => {
+          const rotated = await rotateImageDataUrl(photo.dataUrl);
+          photo.dataUrl = rotated.dataUrl;
+          photo.width = rotated.width;
+          photo.height = rotated.height;
+          renderAll();
+        });
+
+        const btnDel = document.createElement("button");
+        btnDel.type = "button";
+        btnDel.className = "icon-btn delete";
+        btnDel.textContent = "Hapus";
+        btnDel.addEventListener("click", () => {
+          state.photos.splice(idx, 1);
+          renderAll();
+        });
+
+        editGroup.append(btnRotate, btnDel);
+        actions.append(moveGroup, editGroup);
+        card.appendChild(actions);
+
+        frag.appendChild(card);
+      });
+
+      els.photoList.appendChild(frag);
+    }
+
+    function getPreviewPagesData() {
+      // Jika belum ada foto, tampilkan contoh 2 kotak placeholder agar struktur laporan terlihat
+      const list = state.photos.length > 0
+        ? state.photos.map((p, i) => ({
+            label: getPhotoLabel(p, i),
+            dataUrl: p.dataUrl,
+            width: p.width,
+            height: p.height,
+          }))
+        : [
+            { label: "Foto 1", dataUrl: null },
+            { label: "Foto 2", dataUrl: null },
+          ];
+
+      const pages = [];
+      for (let i = 0; i < list.length; i += PHOTOS_PER_PAGE) {
+        pages.push(list.slice(i, i + PHOTOS_PER_PAGE));
+      }
+      return pages;
+    }
+
+    function renderPreview() {
+      els.previewContainer.innerHTML = "";
+      const pages = getPreviewPagesData();
+      const totalPages = pages.length;
+      const frag = document.createDocumentFragment();
+
+      pages.forEach((pagePhotos, pageIdx) => {
+        const pageEl = document.createElement("article");
+        pageEl.className = "a4-page";
+
+        // Header only on Page 1
+        if (pageIdx === 0) {
+          const header = document.createElement("div");
+          header.className = "doc-header";
+
+          const title = document.createElement("h3");
+          title.className = "doc-title";
+          title.textContent = "Laporan Petugas Makam Pahlawan Nasional";
+
+          const table = document.createElement("table");
+          table.className = "doc-meta";
+          [
+            ["Provinsi", state.provinsi],
+            ["Pahlawan Nasional", state.pahlawan],
+            ["Nama Petugas", state.petugas],
+          ].forEach(([label, val]) => {
+            const tr = document.createElement("tr");
+            const tdL = document.createElement("td");
+            tdL.className = "meta-label";
+            tdL.textContent = label;
+            const tdC = document.createElement("td");
+            tdC.className = "meta-colon";
+            tdC.textContent = ":";
+            const tdV = document.createElement("td");
+            tdV.textContent = val || "";
+            tr.append(tdL, tdC, tdV);
+            table.appendChild(tr);
+          });
+
+          const sub = document.createElement("p");
+          sub.className = "doc-subtitle";
+          sub.textContent = "Dokumentasi";
+
+          header.append(title, table, sub);
+          pageEl.appendChild(header);
+        }
+
+        // Photo grid: 1 row if 1-2 photos on this page, 2 rows if 3-4 photos
+        const rowsCount = pagePhotos.length <= 2 ? 1 : 2;
+        const grid = document.createElement("div");
+        grid.className = `doc-photo-grid rows-${rowsCount}`;
+
+        pagePhotos.forEach((item) => {
+          const cell = document.createElement("div");
+          cell.className = "doc-photo-cell";
+
+          const labelEl = document.createElement("div");
+          labelEl.className = "doc-photo-label";
+          labelEl.textContent = item.label;
+          cell.appendChild(labelEl);
+
+          const frame = document.createElement("div");
+          frame.className = `doc-photo-frame ${state.fitMode === "cover" ? "fit-cover" : ""}`;
+
+          if (item.dataUrl) {
+            const img = document.createElement("img");
+            img.src = item.dataUrl;
+            img.alt = item.label;
+            frame.appendChild(img);
+          } else {
+            const hint = document.createElement("span");
+            hint.className = "doc-photo-empty-hint";
+            hint.textContent = "Foto akan tampil di sini";
+            frame.appendChild(hint);
+          }
+
+          cell.appendChild(frame);
+          grid.appendChild(cell);
+        });
+
+        pageEl.appendChild(grid);
+
+        // Closing text on last page
+        if (pageIdx === totalPages - 1) {
+          const closing = document.createElement("div");
+          closing.className = "doc-closing";
+          closing.textContent = state.penutup || "";
+          pageEl.appendChild(closing);
+        }
+
+        frag.appendChild(pageEl);
+      });
+
+      els.previewContainer.appendChild(frag);
+    }
+
+    /* ------------------------------------------------------------------------
+       PDF Generation (Exact A4 Vector + Crisp Adaptive Grid)
+       ------------------------------------------------------------------------ */
+    function cropImageToBox(dataUrl, targetRatio) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const srcW = img.naturalWidth;
+          const srcH = img.naturalHeight;
+          const srcRatio = srcW / srcH;
+
+          let sx = 0, sy = 0, sw = srcW, sh = srcH;
+          if (srcRatio > targetRatio) {
+            sw = srcH * targetRatio;
+            sx = (srcW - sw) / 2;
+          } else {
+            sh = srcW / targetRatio;
+            sy = (srcH - sh) / 2;
+          }
+
+          const canvas = document.createElement("canvas");
+          const outW = Math.min(Math.round(sw), MAX_IMAGE_DIM);
+          const outH = Math.round(outW / targetRatio);
+          canvas.width = outW;
+          canvas.height = outH;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, outW, outH);
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
+          resolve(canvas.toDataURL("image/jpeg", JPEG_QUALITY));
+        };
+        img.src = dataUrl;
+      });
+    }
+
+    function buildSafeFilename() {
+      const clean = (str) =>
+        (str || "")
+          .trim()
+          .replace(/[^a-zA-Z0-9\s-]/g, "")
+          .replace(/\s+/g, "_")
+          .slice(0, 40);
+
+      const now = new Date();
+      const datePrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      const parts = [datePrefix, "Laporan_MPN"];
+      if (clean(state.provinsi)) parts.push(clean(state.provinsi));
+      if (clean(state.pahlawan)) parts.push(clean(state.pahlawan));
+      if (clean(state.petugas)) parts.push(clean(state.petugas));
+      return `${parts.join("_")}.pdf`;
+    }
+
+    async function buildPdfDocument() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4",
+        compress: true,
+      });
+
+      const pageW = 210;
+      const pageH = 297;
+      const marginX = 25;
+      const marginTop = 25;
+      const marginBottom = 25;
+      const contentW = pageW - marginX * 2; // 160mm
+      const colW = contentW / 2; // 80mm
+
+        // Split uploaded photos into pages of max 4
+        const pages = [];
+        for (let i = 0; i < state.photos.length; i += PHOTOS_PER_PAGE) {
+          pages.push(
+            state.photos.slice(i, i + PHOTOS_PER_PAGE).map((p, offset) => ({
+              label: getPhotoLabel(p, i + offset),
+              dataUrl: p.dataUrl,
+              width: p.width,
+              height: p.height,
+            }))
+          );
+        }
+
+        const totalPages = pages.length;
+
+        for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
+          if (pageIdx > 0) doc.addPage();
+          const pagePhotos = pages[pageIdx];
+          let tableTop = marginTop;
+
+          // Header on Page 1
+          if (pageIdx === 0) {
+            let y = marginTop + 3;
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(11.5);
+            doc.setTextColor(0, 0, 0);
+            doc.text("Laporan Petugas Makam Pahlawan Nasional", marginX, y);
+            y += 5.8;
+
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(11);
+
+            const labelColonX = marginX + 36;
+            const valueX = marginX + 40;
+            const maxValueW = contentW - 40;
+
+            const metaRows = [
+              ["Provinsi", state.provinsi],
+              ["Pahlawan Nasional", state.pahlawan],
+              ["Nama Petugas", state.petugas],
+            ];
+
+            for (const [label, value] of metaRows) {
+              doc.text(label, marginX, y);
+              doc.text(":", labelColonX, y);
+              const wrapped = doc.splitTextToSize(value || "", maxValueW);
+              doc.text(wrapped, valueX, y);
+              y += Math.max(1, wrapped.length) * 5.2;
+            }
+
+            y += 4.5;
+            doc.text("Dokumentasi", marginX, y);
+            y += 2;
+            tableTop = y;
+          }
+
+          const isLastPage = pageIdx === totalPages - 1;
+          const closingReserve = isLastPage ? 22 : 0;
+          const maxTableH = pageH - tableTop - marginBottom - closingReserve;
+
+          // Keep uniform cell height (~half of full 2-row table) whether 1 row or 2 rows
+          const standardRowH = maxTableH / 2;
+          const rowsCount = pagePhotos.length <= 2 ? 1 : 2;
+          const rowH = standardRowH;
+          const usedTableH = rowH * rowsCount;
+
+          doc.setDrawColor(0, 0, 0);
+          doc.setLineWidth(0.28);
+
+          for (let i = 0; i < pagePhotos.length; i++) {
+            const item = pagePhotos[i];
+            const col = i % 2;
+            const row = Math.floor(i / 2);
+            const cellX = marginX + col * colW;
+            const cellY = tableTop + row * rowH;
+
+            doc.rect(cellX, cellY, colW, rowH);
+
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(10.5);
+            const labelLines = doc.splitTextToSize(item.label.trim(), colW - 4).slice(0, 2);
+            doc.text(labelLines, cellX + 2, cellY + 4.8);
+
+            if (item.dataUrl && item.width && item.height) {
+              const padX = 2;
+              const labelH = labelLines.length * 4.5 + 2.5;
+              const padBottom = 2;
+              const boxX = cellX + padX;
+              const boxY = cellY + labelH;
+              const boxW = colW - padX * 2;
+              const boxH = rowH - labelH - padBottom;
+
+              if (state.fitMode === "cover") {
+                const cropped = await cropImageToBox(item.dataUrl, boxW / boxH);
+                doc.addImage(cropped, "JPEG", boxX, boxY, boxW, boxH, undefined, "FAST");
+              } else {
+                const imgRatio = item.width / item.height;
+                const boxRatio = boxW / boxH;
+                let drawW = boxW;
+                let drawH = boxH;
+                if (imgRatio > boxRatio) {
+                  drawH = boxW / imgRatio;
+                } else {
+                  drawW = boxH * imgRatio;
+                }
+                const drawX = boxX + (boxW - drawW) / 2;
+                const drawY = boxY + (boxH - drawH) / 2;
+                doc.addImage(item.dataUrl, "JPEG", drawX, drawY, drawW, drawH, undefined, "FAST");
+              }
+            }
+          }
+
+          if (isLastPage && state.penutup.trim()) {
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(11);
+            const closingY = tableTop + usedTableH + 8;
+            const closingLines = doc.splitTextToSize(state.penutup.trim(), contentW);
+            doc.text(closingLines, marginX, closingY);
+          }
+        }
+
+        return { doc, totalPages, filename: buildSafeFilename() };
+    }
+
+    async function generatePdf() {
+      if (state.photos.length < MIN_PHOTOS) {
+        showToast(`Unggah minimal ${MIN_PHOTOS} foto dokumentasi terlebih dahulu.`);
+        return;
+      }
+
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast("Mode offline: menggunakan dialog Cetak / Save as PDF browser.");
+        window.print();
+        return;
+      }
+
+      setBusy(true, "download");
+      try {
+        const { doc, totalPages, filename } = await buildPdfDocument();
+        doc.save(filename);
+        showToast(`PDF "${filename}" berhasil diunduh (${totalPages} halaman).`);
+      } catch (err) {
+        console.error(err);
+        showToast("Gagal membuat PDF. Coba gunakan tombol Cetak / Print.");
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function sendToGoogleDrive() {
+      if (!CONFIG.APPS_SCRIPT_URL || !CONFIG.APPS_SCRIPT_URL.trim()) {
+        showToast("URL Google Apps Script belum diatur.");
+        return;
+      }
+      if (state.photos.length < MIN_PHOTOS) {
+        showToast(`Unggah minimal ${MIN_PHOTOS} foto dokumentasi terlebih dahulu.`);
+        return;
+      }
+      if (CONFIG.REQUIRE_PIN && !els.accessPin.value.trim()) {
+        showToast("Masukkan Kode Akses Petugas (PIN) terlebih dahulu.");
+        els.accessPin.focus();
+        return;
+      }
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast("Koneksi internet diperlukan untuk mengirim ke Google Drive.");
+        return;
+      }
+
+      setBusy(true, "drive");
+      try {
+        const { doc, filename } = await buildPdfDocument();
+        const dataUri = doc.output("datauristring");
+        const pdfBase64 = dataUri.split(",")[1];
+
+        const payload = {
+          pin: els.accessPin ? els.accessPin.value.trim() : "",
+          filename,
+          provinsi: state.provinsi.trim(),
+          pahlawan: state.pahlawan.trim(),
+          petugas: state.petugas.trim(),
+          jumlahFoto: state.photos.length,
+          pdfBase64,
+        };
+
+        const res = await fetch(CONFIG.APPS_SCRIPT_URL.trim(), {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload),
+        });
+
+        const result = await res.json();
+        if (!res.ok || !result.ok) {
+          throw new Error(result.error || "Gagal menyimpan ke Google Drive.");
+        }
+
+        if (CONFIG.AUTO_DOWNLOAD_ON_SEND) {
+          doc.save(filename);
+        }
+
+        showToast(`Berhasil terkirim ke Google Drive! (${filename})`, 5000);
+      } catch (err) {
+        console.error(err);
+        showToast(err.message || "Gagal mengirim ke Google Drive. Cek koneksi internet.", 4500);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function setBusy(busy, mode = "download") {
+      els.btnDownloadPdf.disabled = busy;
+      els.btnDownloadPdfMobile.disabled = busy;
+      els.btnSendDrive.disabled = busy;
+      els.btnSendDriveMobile.disabled = busy;
+
+      if (busy && mode === "drive") {
+        els.btnSendDriveLabel.textContent = "Mengirim ke Drive...";
+        els.btnSendDriveMobile.textContent = "Mengirim ke Google Drive...";
+      } else {
+        els.btnSendDriveLabel.textContent = "Kirim ke Drive";
+        els.btnSendDriveMobile.textContent = "↑ Kirim Laporan ke Google Drive";
+      }
+
+      if (busy && mode === "download") {
+        els.btnDownloadLabel.textContent = "Membuat PDF...";
+        els.btnDownloadPdfMobile.textContent = "Membuat PDF...";
+      } else {
+        els.btnDownloadLabel.textContent = "Download PDF";
+        els.btnDownloadPdfMobile.textContent = "↓ Download PDF Laporan";
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(message, durationMs = 3200) {
+      els.toast.textContent = message;
+      els.toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.toast.classList.remove("show");
+      }, durationMs);
+    }
+
+    document.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
